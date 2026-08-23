@@ -25,3 +25,7 @@ cd Discord-Quest-Launcher
 
 # Run the app
 python discord_quest_app.py
+```
+### Support the Project
+If you like this tool and want to support my work, you can donate via PayPal:
+[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/abdoml22?locale.x=en_US&country.x=MA)
