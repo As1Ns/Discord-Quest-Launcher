@@ -1,4 +1,36 @@
-﻿import os
+﻿import json
+import urllib.request
+import tkinter.messagebox as messagebox
+import threading
+import webbrowser
+
+CURRENT_VERSION = "v1.0.0"  # Update this whenever you release a new version
+
+def check_for_updates():
+    try:
+        url = "https://api.github.com/repos/As1Ns/Discord-Quest-Launcher/releases/latest"
+        req = urllib.request.Request(
+            url, 
+            headers={"User-Agent": "DiscordQuestLauncher-App"}
+        )
+        
+        with urllib.request.urlopen(req, timeout=3) as response:
+            data = json.loads(response.read().decode())
+            latest_version = data.get("tag_name")
+            release_url = data.get("html_url")
+            
+            if latest_version and latest_version != CURRENT_VERSION:
+                answer = messagebox.askyesno(
+                    "Update Available", 
+                    f"A new version ({latest_version}) is available!\nWould you like to open the download page?"
+                )
+                if answer:
+                    webbrowser.open(release_url)
+    except Exception:
+        # Fails silently if offline or API times out so it never breaks your app
+        pass
+        
+import os
 import requests
 import subprocess
 import tkinter as tk
@@ -37,8 +69,8 @@ KNOWN_GAME_PATHS = {
     "Highguard": r"Highguard\Win64\HighguardClient-Win64-Shipping.exe",
     "Honkai: Star Rail": r"Star Rail\Games\StarRail.exe",
     "Hunt: Showdown 1896": r"Hunt Showdown\bin\win_x64\HuntGame.exe",
-    "Marvel Rivals": r"MarvelRivals\MarvelRivals_Launcher.exe",
-    "Marvel Tokon: Fighting Souls": r"Steam\steamapps\common\MTFS\MTFSSteam-Win64-Shipping.exe",
+    "Marvel Rivals":r"Win64\Marvel-Win64-Shipping.exe",
+    "Marvel Tokon: Fighting Souls": r"MTFS\Binaries\Win64\MTFSSteam-Win64-Shipping.exe",
     "NTE: Neverness to Everness": r"Neverness To Everness\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe",
     "OldSchool RuneScape": r"win64\osclient.exe",
     "Once Human": r"Once Human\ONCE_HUMAN.exe",
@@ -70,23 +102,25 @@ KNOWN_GAME_PATHS = {
     "Yu-Gi-Oh! Master Duel": r"Yu-Gi-Oh! Master Duel\masterduel.exe",
     "Zenless Zone Zero": r"ZenlessZoneZero Game\ZenlessZoneZero.exe"
 }
-
 def create_steam_manifest(base_dir: str):
-    manifest_path = os.path.join(base_dir, "Steam", "steamapps", "appmanifest_3787240.acf")
-    manifest_content = '''"AppState"
+    # Target Steam's real steamapps root folder directly
+    steamapps_dir = r"C:\Program Files (x86)\Steam\steamapps"
+    manifest_path = os.path.join(steamapps_dir, "appmanifest_3787240.acf")
+    manifest_content = f""""AppState"
 {
-    "appid" "3787240"
-    "name" "MARVEL Tōkon: Fighting Souls"
-    "installdir" "MTFS"
-}'''
-    os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
-    with open(manifest_path, "w") as f:
+    "appid"       "3787240"
+    "name"        "MARVEL Tōkon: Fighting Souls"
+    "installdir"  "MTFS"
+}
+"""
+    os.makedirs(steamapps_dir, exist_ok=True)
+    with open(manifest_path, "w", encoding="utf-8") as f:
         f.write(manifest_content)
 
 def build_gui_exe(target_exe_path: str, title_name: str) -> bool:
     target_dir = os.path.dirname(target_exe_path)
     cs_file = os.path.join(target_dir, "app.cs")
-
+    
     cs_code = f"""using System;
 using System.Windows.Forms;
 using System.Drawing;
@@ -94,20 +128,70 @@ using System.Drawing;
 public class DummyWindow : Form {{
     public DummyWindow() {{
         this.Text = "{title_name}";
-        this.Size = new Size(400, 200);
-        this.StartPosition = FormStartPosition.CenterScreen;
+        this.Size = new Size(400, 300);
         Label lbl = new Label();
-        lbl.Text = "Dummy process running for Discord Quest detection...";
+        lbl.Text = "Running dummy process for {title_name}";
+        lbl.Location = new Point(50, 100);
         lbl.AutoSize = true;
-        lbl.Location = new Point(20, 50);
         this.Controls.Add(lbl);
     }}
     [STAThread]
-    static void Main() {{
+    public static void Main() {{
         Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new DummyWindow());
     }}
-}}"""
+}}
+"""
+
+    with open(cs_file, "w", encoding="utf-8") as f:
+        f.write(cs_code)
+        
+    csc_path = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    if not os.path.exists(csc_path):
+        csc_path = "csc"
+
+    cmd = [csc_path, "/target:winexe", f"/out:{target_exe_path}", cs_file]
+    subprocess.run(cmd, capture_output=True, text=True)
+    return os.path.exists(target_exe_path)
+        
+
+def launch_game_dummy(user_query):
+    rel_path = None
+    game_name = user_query
+
+    for key, path in KNOWN_GAME_PATHS.items():
+        if key.lower() == user_query or user_query in key.lower():
+            game_name = key
+            rel_path = path
+            break
+
+    if not rel_path:
+        messagebox.showerror("Not Found", f"Could not find path layout for '{user_query}'.")
+        return
+
+    safe_folder_name = "".join([c if c.isalnum() else "_" for c in game_name])
+    base_dir = r"C:\Program Files (x86)\Steam\steamapps\common\MTFS"
+    target_exe_path = os.path.join(base_dir, rel_path)
+
+    os.makedirs(os.path.dirname(target_exe_path), exist_ok=True)
+
+    if "tokon" in user_query.lower() or "marvel" in user_query.lower():
+        create_steam_manifest(base_dir)
+
+    if not os.path.exists(target_exe_path):
+        success = build_gui_exe(target_exe_path, game_name)
+        if not success:
+            messagebox.showerror("Build Error", "Failed to compile dummy binary.")
+            return
+
+    subprocess.Popen([target_exe_path])
+    messagebox.showinfo("Success", f"Launched dummy executable for {game_name}!\nPath: {target_exe_path}")
+
+
+    
+
+
 
     with open(cs_file, "w") as f:
         f.write(cs_code)
@@ -263,4 +347,5 @@ lbl_credit = ttk.Label(frame, text="Created by blaster_tho on discord", font=("S
 lbl_credit.pack(anchor="e", pady=(8, 0))
 
 update_theme()
+threading.Thread(target=check_for_updates, daemon=True).start()
 root.mainloop()
