@@ -104,7 +104,10 @@ KNOWN_GAME_PATHS = {
     "Dragonheir: Silent Gods": r"Dragonheir Silent Gods\Dragonheir.exe",
     "Aniimo": r"Aniimo.exe",
     "OldSchool RuneScape": r"Old School RuneScape\bin\win64\osclient.exe",
-    "War Thunder": r"aces.exe"
+    "War Thunder": r"aces.exe",
+    "Wizard101": r"wizard101.exe",
+    "Apex Legends": r"apex legends\r5apex.exe",
+    "Gravebound": r"gravebound.exe"
 }
 def create_steam_manifest(base_dir: str):
     # Target Steam's real steamapps root folder directly
