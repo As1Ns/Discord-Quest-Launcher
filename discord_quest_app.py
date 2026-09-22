@@ -100,7 +100,14 @@ KNOWN_GAME_PATHS = {
     "World of Warcraft: Midnight": r"World of Warcraft\_retail_\Wow.exe",
     "Wuthering Waves": r"Wuthering Waves\Wuthering Waves Game\Client\Binaries\Win64\Wuthering Waves.exe",
     "Yu-Gi-Oh! Master Duel": r"Yu-Gi-Oh! Master Duel\masterduel.exe",
-    "Zenless Zone Zero": r"ZenlessZoneZero Game\ZenlessZoneZero.exe"
+    "Zenless Zone Zero": r"ZenlessZoneZero Game\ZenlessZoneZero.exe",
+    "Dragonheir: Silent Gods": r"Dragonheir Silent Gods\Dragonheir.exe",
+    "Aniimo": r"Aniimo.exe",
+    "OldSchool RuneScape": r"Old School RuneScape\bin\win64\osclient.exe",
+    "War Thunder": r"aces.exe",
+    "Wizard101": r"wizard101.exe",
+    "Apex Legends": r"apex legends\r5apex.exe",
+    "Gravebound": r"gravebound.exe"
 }
 def create_steam_manifest(base_dir: str):
     # Target Steam's real steamapps root folder directly
